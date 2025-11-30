@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Minimal Search</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            background: #0a0a0a;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            overflow: hidden;
+            position: relative;
+        }
+        
+        /* Abstract background */
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 30%, rgba(120, 80, 200, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 80% 70%, rgba(80, 180, 220, 0.1) 0%, transparent 40%),
+                radial-gradient(circle at 40% 80%, rgba(220, 100, 120, 0.05) 0%, transparent 40%);
+            z-index: -1;
+        }
+        
+        .search-container {
+            width: 90%;
+            max-width: 600px;
+            position: relative;
+        }
+        
+        .search-box {
+            position: relative;
+            width: 100%;
+        }
+        
+        .search-input {
+            width: 100%;
+            padding: 18px 60px 18px 25px;
+            border: none;
+            border-radius: 50px;
+            background: rgba(20, 20, 20, 0.8);
+            backdrop-filter: blur(10px);
+            color: #f0f0f0;
+            font-size: 1.1rem;
+            box-shadow: 
+                0 5px 15px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+            outline: none;
+        }
+        
+        .search-input:focus {
+            background: rgba(25, 25, 25, 0.9);
+            box-shadow: 
+                0 8px 25px rgba(0, 0, 0, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.15),
+                0 0 0 2px rgba(120, 80, 200, 0.3);
+        }
+        
+        .search-input::placeholder {
+            color: #888;
+        }
+        
+        .search-btn {
+            position: absolute;
+            right: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: rgba(120, 80, 200, 0.8);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.3s ease;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .search-btn:hover {
+            background: rgba(140, 100, 220, 0.9);
+            transform: translateY(-50%) scale(1.05);
+        }
+        
+        .engine-toggle {
+            position: absolute;
+            top: -60px;
+            right: 0;
+            display: flex;
+            gap: 10px;
+        }
+        
+        .engine-btn {
+            background: rgba(30, 30, 30, 0.8);
+            border: none;
+            border-radius: 20px;
+            padding: 8px 15px;
+            color: #aaa;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(5px);
+        }
+        
+        .engine-btn.active {
+            background: rgba(120, 80, 200, 0.8);
+            color: white;
+        }
+        
+        .engine-btn:hover {
+            background: rgba(50, 50, 50, 0.9);
+        }
+        
+        .engine-btn.active:hover {
+            background: rgba(140, 100, 220, 0.9);
+        }
+        
+        /* Floating particles for abstract effect */
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.03);
+            z-index: -1;
+        }
+        
+        @media (max-width: 600px) {
+            .search-input {
+                padding: 15px 55px 15px 20px;
+                font-size: 1rem;
+            }
+            
+            .search-btn {
+                width: 45px;
+                height: 45px;
+            }
+            
+            .engine-toggle {
+                top: -50px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="search-container">
+        <div class="engine-toggle">
+            <button class="engine-btn active" data-engine="google">G</button>
+            <button class="engine-btn" data-engine="bing">B</button>
+            <button class="engine-btn" data-engine="duckduckgo">D</button>
+            <button class="engine-btn" data-engine="yahoo">Y</button>
+        </div>
+        
+        <div class="search-box">
+            <input type="text" class="search-input" id="searchInput" placeholder="Search...">
+            <button class="search-btn" id="searchBtn">
+                <i class="fas fa-arrow-right"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const searchInput = document.getElementById('searchInput');
+            const searchBtn = document.getElementById('searchBtn');
+            const engineButtons = document.querySelectorAll('.engine-btn');
+            let currentEngine = 'google';
+            
+            // Set active search engine
+            engineButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    engineButtons.forEach(btn => btn.classList.remove('active'));
+                    this.classList.add('active');
+                    currentEngine = this.getAttribute('data-engine');
+                });
+            });
+            
+            // Search function
+            function performSearch() {
+                const query = searchInput.value.trim();
+                if (query === '') return;
+                
+                let searchUrl;
+                switch(currentEngine) {
+                    case 'google':
+                        searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+                        break;
+                    case 'bing':
+                        searchUrl = `https://www.bing.com/search?q=${encodeURIComponent(query)}`;
+                        break;
+                    case 'duckduckgo':
+                        searchUrl = `https://duckduckgo.com/?q=${encodeURIComponent(query)}`;
+                        break;
+                    case 'yahoo':
+                        searchUrl = `https://search.yahoo.com/search?p=${encodeURIComponent(query)}`;
+                        break;
+                    default:
+                        searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+                }
+                
+                window.open(searchUrl, '_blank');
+            }
+            
+            // Search on button click
+            searchBtn.addEventListener('click', performSearch);
+            
+            // Search on Enter key
+            searchInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    performSearch();
+                }
+            });
+            
+            // Focus on search input
+            searchInput.focus();
+            
+            // Create abstract particles
+            function createParticles() {
+                const particlesContainer = document.body;
+                const particleCount = 15;
+                
+                for (let i = 0; i < particleCount; i++) {
+                    const particle = document.createElement('div');
+                    particle.classList.add('particle');
+                    
+                    // Random properties
+                    const size = Math.random() * 100 + 20;
+                    const posX = Math.random() * 100;
+                    const posY = Math.random() * 100;
+                    const opacity = Math.random() * 0.05 + 0.01;
+                    
+                    particle.style.width = `${size}px`;
+                    particle.style.height = `${size}px`;
+                    particle.style.left = `${posX}%`;
+                    particle.style.top = `${posY}%`;
+                    particle.style.opacity = opacity;
+                    
+                    particlesContainer.appendChild(particle);
+                }
+            }
+            
+            createParticles();
+        });
+    </script>
+</body>
+</html>
